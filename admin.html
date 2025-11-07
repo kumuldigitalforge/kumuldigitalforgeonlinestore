@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kumul Digital Forge — Admin</title>
+  <link rel="stylesheet" href="styles.css" />
+  <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-storage.js"></script>
+  <script src="firebase.js"></script>
+</head>
+<body>
+  <div class="container">
+    <h2>Admin Dashboard</h2>
+    <div id="loginBox">
+      <p>Enter your admin password:</p>
+      <input type="password" id="adminPass" placeholder="Enter password" />
+      <button onclick="login()">Login</button>
+    </div>
+
+    <div id="uploadBox" style="display:none;">
+      <h3>Upload New Product</h3>
+      <input type="text" id="title" placeholder="Title" /><br>
+      <input type="text" id="category" placeholder="Category (Template, eBook, Tool)" /><br>
+      <input type="text" id="price" placeholder="Price (e.g., K50)" /><br>
+      <textarea id="desc" placeholder="Description"></textarea><br>
+      <input type="file" id="file" /><br>
+      <button onclick="uploadProduct()">Upload</button>
+      <p id="status"></p>
+    </div>
+  </div>
+
+  <script>
+    const ADMIN_PASSWORD = "admin123"; // change this!
+
+    function login() {
+      const pass = document.getElementById("adminPass").value;
+      if (pass === ADMIN_PASSWORD) {
+        document.getElementById("loginBox").style.display = "none";
+        document.getElementById("uploadBox").style.display = "block";
+      } else {
+        alert("Wrong password");
+      }
+    }
+
+    async function uploadProduct() {
+      const title = document.getElementById("title").value.trim();
+      const category = document.getElementById("category").value.trim();
+      const price = document.getElementById("price").value.trim();
+      const desc = document.getElementById("desc").value.trim();
+      const file = document.getElementById("file").files[0];
+      const status = document.getElementById("status");
+
+      if (!title || !file) {
+        alert("Title and file required");
+        return;
+      }
+
+      status.textContent = "Uploading file...";
+
+      try {
+        const storageRef = storage.ref(`products/${Date.now()}_${file.name}`);
+        await storageRef.put(file);
+        const url = await storageRef.getDownloadURL();
+
+        await db.collection("products").add({
+          title, category, price, desc, fileUrl: url, createdAt: firebase.firestore.FieldValue.serverTimestamp()
+        });
+
+        status.textContent = "✅ Upload complete!";
+      } catch (e) {
+        console.error(e);
+        status.textContent = "❌ Upload failed.";
+      }
+    }
+  </script>
+</body>
+</html>
